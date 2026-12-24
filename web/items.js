@@ -257,7 +257,7 @@ function modelDialog(it, objText, texture, start) {
 // ---------------------------------------------------------------- photo to model
 let comfyUrl = localStorage.getItem('comfyUrl') || '';
 const PHOTO_RULES = ['Exact side view, camera level with the middle of the gun', 'Muzzle pointing RIGHT', 'Whole gun in frame, nothing cropped',
-  'Stand 2–3 m back and zoom in', 'Plain background that contrasts with the gun', 'Soft even light, no flash or hard shadows', 'No hands or slings; at least 1024 pixels wide'];
+  'Stand 2–3 m back and zoom in', 'Plain background that contrasts with the gun', 'Soft even light, no flash or hard shadows', 'No hands, slings or anything stuck in the muzzle; at least 1024 pixels wide'];
 
 // any picture the browser can read -> PNG no larger than max, as base64
 async function asPng(src, max) {
@@ -274,7 +274,7 @@ async function pictureDialog(it) {
   const state = el('div', {class: 'card'}, 'Looking for ComfyUI…');
   const url = el('input', {value: comfyUrl, placeholder: 'http://127.0.0.1:8188', style: 'width:220px'});
   const photo = el('input', {type: 'file', accept: 'image/png,image/jpeg'});
-  const faces = el('input', {value: '1500', style: 'width:80px'});
+  const faces = el('input', {value: '5000', style: 'width:80px'});
   const made = el('input', {type: 'file', accept: '.glb'});
   const out = el('div', {class: 'dim'});
   let found = null, busy = false;
@@ -301,7 +301,7 @@ async function pictureDialog(it) {
     busy = true;
     try {
       const image = await asPng(URL.createObjectURL(photo.files[0]), 2048);
-      const {job} = await api('/api/comfy-start', {url: comfyUrl, image, faces: +faces.value || 1500});
+      const {job} = await api('/api/comfy-start', {url: comfyUrl, image, faces: +faces.value || 5000});
       const started = Date.now();
       for (;;) {
         await new Promise(r => setTimeout(r, 3000));

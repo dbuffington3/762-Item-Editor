@@ -365,7 +365,7 @@ def places_save(b):
 
 
 def comfy_start(b):
-    return {'job': comfy.start(b['url'], b['image'], b.get('faces', 1500), b.get('texture', 1024), b.get('seed', 42))}
+    return {'job': comfy.start(b['url'], b['image'], b.get('faces', 5000), b.get('texture', 1024), b.get('seed', 42))}
 
 
 def glb_convert(b):

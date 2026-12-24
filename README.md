@@ -121,7 +121,7 @@ Copy your `Saves` folder first anyway. The game autosaves when you enter a locat
 
 ## Photo to model
 
-One clear side view, muzzle pointing right, whole gun in frame, plain background, soft even light, at least
+One clear side view, muzzle pointing right, whole gun in frame, plain background, soft even light, nothing stuck in the muzzle, at least
 1024 pixels wide. One-time setup: install ComfyUI Desktop (NVIDIA card with about 12 GB or more), open
 Templates, search "Pixal3D", open "Image to Model" and let it download its models (about 15 GB). That
 template uses Meta's DINOv3, whose licence restricts some uses, weapons among them; read it before

@@ -513,10 +513,9 @@
     0
    ],
    "resolution": 768,
-   "sign_mode": "udf",
+   "sign_mode": "solid",
    "sign_mode.qef": false,
-   "sign_mode.drop_inverted_components": false,
-   "sign_mode.drop_enclosed_components": false,
+   "sign_mode.fill": 20.0,
    "band": 1,
    "project_back": 0,
    "fix_poles": false,

@@ -70,7 +70,7 @@ def status(url=None):
     return {'url': url or DEFAULTS[0], 'ready': False, 'missing': None}
 
 
-def start(url, image_base64, faces=1500, texture=1024, seed=42):
+def start(url, image_base64, faces=5000, texture=1024, seed=42):
     """Upload the photo and queue the job. Returns its id."""
     base = _base(url)
     image = base64.b64decode(image_base64)
