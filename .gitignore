@@ -1,0 +1,6 @@
+work/
+research/
+python/
+__pycache__/
+*.pyc
+dist/

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>itemkit — 7.62 item editor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <b>itemkit</b>
+  <button id="gamebtn" title="Choose the game folder and mods">Game…</button>
+  <span id="gamename" class="dim"></span>
+  <nav id="tabs">
+    <button data-tab="items" class="on">Items</button>
+    <button data-tab="people">People</button>
+    <button data-tab="maps">Maps</button>
+    <button data-tab="changes">My changes</button>
+    <button data-tab="help">Help</button>
+  </nav>
+  <span class="grow"></span>
+  <span id="pending" class="dim"></span>
+  <button id="install" class="primary">Put my changes into the game</button>
+</header>
+<div id="layout">
+  <aside>
+    <select id="cat" aria-label="Kind of item"></select>
+    <input id="search" type="search" placeholder="Search…" aria-label="Search">
+    <div id="filters"></div>
+    <div id="count" class="dim"></div>
+    <div id="list"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="dialog"></dialog>
+<script src="ui.js"></script>
+<script src="viewer.js"></script>
+<script src="items.js"></script>
+<script src="pages.js"></script>
+<script>start()</script>
+</body>
+</html>
