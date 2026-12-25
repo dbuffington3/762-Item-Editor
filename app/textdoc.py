@@ -73,10 +73,11 @@ class Doc:
 
     def splice(self, edits):
         """edits: [(start, end, replacement)] that do not overlap."""
-        text = self.text
-        for start, end, new in sorted(edits, reverse=True):
-            text = text[:start] + new + text[end:]
-        self.text = text
+        parts, at = [], 0
+        for start, end, new in sorted(edits):
+            parts += [self.text[at:start], new]
+            at = end
+        self.text = ''.join(parts) + self.text[at:]
 
     @property
     def newline(self):

@@ -61,8 +61,13 @@ It only listens on your own computer, and it sends nothing anywhere.
 
 1. Save your changes to this person.
 2. Skills.
-3. What they carry, and the file that lists it.
-4. Click to open an item. Type another item ID to swap it.
+3. Many soldiers share one gear list; the page says so, because a swap changes it for all of them.
+4. Gear depends on how far the game has got. Stages with the same gear share a button.
+5. Each item is listed once, sorted by kind, with how many of the possible loadouts include it. Type another
+   item ID to swap it in every loadout of those stages.
+
+A character with one fixed kit shows a single list with counts such as ×4. After following a link to an item,
+**Back** returns you to the character you were on.
 
 ### A map
 

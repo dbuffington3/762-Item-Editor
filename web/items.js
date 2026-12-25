@@ -46,6 +46,31 @@ async function refresh() {
 
 const dirty = () => !!document.querySelector('main input.changed, main textarea.changed');
 
+// ---------------------------------------------------------------- going back
+let trail = [], here = null;          // pages left behind, and the one on screen
+
+const leaving = () => here && {...here, top: $('#main').scrollTop};
+
+function arrived(from, now) {
+  if (from && (from.tab !== now.tab || from.id !== now.id)) trail = [...trail, from].slice(-50);
+  here = now;
+  const last = trail.at(-1);
+  if (last) $('#main').prepend(el('div', {class: 'back'}, el('button', {onclick: () => act(goBack)}, '← Back to ' + last.name)));
+}
+
+async function goBack() {
+  if (dirty() && !confirm('Leave without saving what you typed?')) return;
+  document.querySelectorAll('.changed').forEach(e => e.classList.remove('changed'));
+  const to = trail.pop();
+  if (!to) return;
+  here = null;                          // going back is not a new step
+  if (to.tab === 'people') {
+    if (tab !== 'people') await show('people');
+    await openPerson(to.id, true);
+  } else await openItem(to.cat, to.id, true);
+  $('#main').scrollTop = to.top;
+}
+
 async function show(name) {
   if (dirty() && !confirm('Leave without saving what you typed?')) return;
   tab = name; current = null;
@@ -82,6 +107,7 @@ function drawList() {
 
 async function openItem(kind, id, force) {
   if (!force && dirty() && !confirm('Leave without saving what you typed?')) return;
+  const from = leaving();
   if (tab !== 'items' || kind !== cat) {
     tab = 'items'; cat = kind;
     for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === 'items');
@@ -94,6 +120,7 @@ async function openItem(kind, id, force) {
   if (current !== id) return;
   drawList();
   renderItem(it);
+  arrived(from, {tab: 'items', cat: kind, id, name: it.name});
   $('#main').scrollTop = top;
 }
 

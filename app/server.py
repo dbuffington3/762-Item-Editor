@@ -212,9 +212,11 @@ def person(q):
         for cat in catalog.CATEGORIES:
             for low in c.records(cat):
                 index.setdefault(low, cat)
-        gear = [{'i': i, 'id': t.value, 'name': c.display(t.value), 'cat': index.get(t.value.lower())}
-                for i, t in enumerate(c.gear_tokens(inv))]
-    return dict(c.people()[path], fields=fields, inventory=inv, gear=gear,
+        gear = [{'i': i, 'id': t.value, 'name': c.display(t.value), 'cat': index.get(t.value.lower()),
+                 'stage': stage, 'variant': variant}
+                for i, (t, stage, variant) in enumerate(c.gear_list(inv))]
+    sharers = [name for other, name in c.gear_users(inv) if other != path]
+    return dict(c.people()[path], fields=fields, inventory=inv, gear=gear, sharers=sharers,
                 files=[{'path': p, 'from': c.p.game.sources(p), 'edited': p in c.p.edits}
                        for p in (path, inv) if p and c.p.exists(p)])
 

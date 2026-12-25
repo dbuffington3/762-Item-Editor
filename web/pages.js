@@ -21,8 +21,124 @@ function drawPeople() {
     el('div', {}, el('b', {}, p.name), el('small', {}, p.path.split('/').pop())))));
 }
 
+// [{stages: [n…], loadouts: [{rows, same: every block of rows identical to it}]}], stages that offer the same merged
+function gearStages(gear) {
+  const stages = new Map();
+  for (const g of gear) {
+    if (!stages.has(g.stage)) stages.set(g.stage, new Map());
+    const s = stages.get(g.stage);
+    if (!s.has(g.variant)) s.set(g.variant, []);
+    s.get(g.variant).push(g);
+  }
+  const groups = new Map();
+  for (const [stage, variants] of stages) {
+    const loadouts = new Map();
+    for (const rows of variants.values()) {
+      const key = JSON.stringify(rows.map(g => g.id));
+      if (!loadouts.has(key)) loadouts.set(key, []);
+      loadouts.get(key).push(rows);
+    }
+    const key = [...loadouts.keys()].sort().join('\n');
+    if (!groups.has(key)) groups.set(key, {stages: [], loadouts: new Map()});
+    const group = groups.get(key);
+    group.stages.push(+stage);
+    for (const [k, blocks] of loadouts) {
+      if (!group.loadouts.has(k)) group.loadouts.set(k, {rows: blocks[0], same: []});
+      group.loadouts.get(k).same.push(...blocks);
+    }
+  }
+  return [...groups.values()].map(g => ({stages: g.stages.sort((a, b) => a - b), loadouts: [...g.loadouts.values()]}));
+}
+
+function stageLabel(stages) {
+  const runs = [];
+  for (const n of stages) if (runs.length && n === runs.at(-1)[1] + 1) runs.at(-1)[1] = n; else runs.push([n, n]);
+  return (stages.length > 1 ? 'Stages ' : 'Stage ') + runs.map(([a, b]) => a === b ? a : a + '–' + b).join(', ');
+}
+
+const gearKinds = [['weapon', 'Weapons'], ['clip', 'Magazines'], ['ammo', 'Ammunition'], ['box', 'Ammunition boxes'],
+  ['grenade', 'Grenades'], ['mine', 'Mines'], ['armour', 'Armour and clothing'], ['addon', 'Weapon attachments'],
+  ['gear', 'Equipment'], ['key', 'Keys'], [undefined, 'Other']];
+
+// what a character carries in one group of stages: every item once, however many loadouts it is in
+function gearPanel(stage, touched, gear) {
+  const total = stage.loadouts.length, items = new Map();
+  for (const loadout of stage.loadouts) {
+    const here = new Map();
+    loadout.rows.forEach((g, at) => {
+      const key = g.id.toLowerCase();
+      if (!here.has(key)) here.set(key, {g, at: []});
+      here.get(key).at.push(at);
+    });
+    for (const [key, {g, at}] of here) {
+      if (!items.has(key)) items.set(key, {g, entries: [], loadouts: 0, count: at.length});
+      const item = items.get(key);
+      item.loadouts++;
+      for (const rows of loadout.same) for (const n of at) item.entries.push(rows[n].i);
+    }
+  }
+  const kind = g => gearKinds.some(k => k[0] === g.cat) ? g.cat : undefined;
+  const sections = gearKinds.map(([cat, title]) => {
+    const mine = [...items.values()].filter(x => kind(x.g) === cat).sort((a, b) => a.g.name.localeCompare(b.g.name));
+    if (!mine.length) return null;
+    const box = el('details', {}, el('summary', {}, title + ' (' + mine.length + ')'));
+    const build = () => {                            // only built when looked at: a bandit pool has hundreds of items
+      if (box.querySelector('table')) return;
+      box.append(el('table', {}, ...mine.map(({g, entries, loadouts, count}) => {
+        const i = input(g.id, touched, {style: 'width:320px', list: 'allitems'});
+        gear.push([g, i, entries]);
+        return el('tr', {},
+          el('td', {}, g.cat ? el('button', {onclick: () => act(() => openItem(g.cat, g.id))}, g.name) : el('span', {class: 'dim'}, g.name)),
+          el('td', {class: 'nowrap'}, total > 1 ? 'in ' + loadouts + ' of ' + total : count > 1 ? '×' + count : ''),
+          el('td', {}, i));
+      })));
+    };
+    box.ontoggle = () => box.open && build();
+    if (items.size <= 30) { build(); box.open = true; }          // a big pool starts folded away
+    return box;
+  });
+
+  let each = null;
+  if (total > 1) {
+    each = el('details', {}, el('summary', {}, 'See the ' + total + ' loadouts one by one'));
+    each.ontoggle = () => {
+      if (!each.open || each.querySelector('ol')) return;
+      each.append(el('ol', {}, ...stage.loadouts.map(loadout => {
+        const n = new Map();
+        for (const g of loadout.rows) n.set(g.name, (n.get(g.name) || 0) + 1);
+        return el('li', {}, [...n].map(([name, c]) => c > 1 ? name + ' ×' + c : name).join(', '));
+      })));
+    };
+  }
+  return el('div', {},
+    total > 1 ? el('div', {class: 'dim'}, 'The game hands out one of ' + total + ' different loadouts. Below is everything they can contain, each item once.') : null,
+    ...sections, each);
+}
+
+function gearSection(p, touched, gear) {
+  const head = el('h3', {}, p.inventory ? 'Carries (' + p.inventory + ')' : 'Carries');
+  if (!p.gear.length) return el('div', {}, head, el('div', {class: 'dim'}, 'No inventory file.'));
+  if (p.gear[0].stage === undefined) return el('div', {}, head, el('div', {class: 'card warn'}, 'The editor was updated while it was open. Close it and start it again to see the gear.'));
+  const stages = gearStages(p.gear), panels = stages.map(() => el('div', {hidden: true})), tabs = [];
+  const show = s => {
+    if (!panels[s].childElementCount) panels[s].append(gearPanel(stages[s], touched, gear));
+    panels.forEach((d, i) => d.hidden = i !== s);
+    tabs.forEach((b, i) => b.classList.toggle('on', i === s));
+  };
+  if (stages.length > 1) stages.forEach((g, s) => tabs.push(el('button', {onclick: () => show(s)}, stageLabel(g.stages))));
+  show(0);
+  const who = p.sharers || [];
+  return el('div', {}, head,
+    who.length ? el('div', {class: 'card warn'}, 'Shared gear: ' + who.length + ' other character(s) use this same list (' + [...new Set(who)].slice(0, 5).join(', ') + (new Set(who).size > 5 ? '…' : '') + '). A swap changes it for all of them.') : null,
+    el('div', {class: 'dim'}, 'To swap an item, type another item ID in its box. Swap like for like: a rifle for a rifle, its magazine for a magazine that fits.'),
+    stages.length > 1 ? el('div', {class: 'bar stages'}, ...tabs)
+      : el('div', {class: 'bar'}, stages[0].stages[0] ? 'The same gear at every stage of the game.' : ''),
+    ...panels);
+}
+
 async function openPerson(path, force) {
   if (!force && dirty() && !confirm('Leave without saving what you typed?')) return;
+  const from = leaving();
   current = path;
   const p = await api('/api/person?' + q({path}));
   if (current !== path) return;
@@ -36,15 +152,11 @@ async function openPerson(path, force) {
     return el('label', {class: f.value.length > 18 ? 'wide' : ''}, el('span', {}, f.label), i);
   }));
   const about = block('About'), skills = block('Skills');
-  const table = el('table', {}, ...p.gear.map(g => {
-    const i = input(g.id, touched, {style: 'width:420px', list: 'allitems'});
-    gear.push([g, i]);
-    return el('tr', {}, el('td', {}, i), el('td', {}, g.cat ? el('button', {onclick: () => act(() => openItem(g.cat, g.id))}, g.name) : el('span', {class: 'dim'}, 'unknown item')));
-  }));
+  const carries = gearSection(p, touched, gear);
   save.onclick = () => act(async () => {
     const changes = {}, items = {};
     for (const [f, i] of inputs) if (i.value !== f.value) changes[f.i] = i.value;
-    for (const [g, i] of gear) if (i.value !== g.id) items[g.i] = i.value;
+    for (const [g, i, all] of gear) if (i.value !== g.id) for (const n of all) items[n] = i.value;
     await api('/api/person-save', {path, changes, gear: items});
     document.querySelectorAll('.changed').forEach(e => e.classList.remove('changed'));
     toast('Saved here. Games already under way usually keep the old character; start a new game to see it.');
@@ -55,9 +167,9 @@ async function openPerson(path, force) {
       el('div', {}, el('h2', {}, p.name), el('div', {class: 'dim'}, path), el('div', {class: 'bar'}, save,
         p.files.some(f => f.edited) ? el('button', {onclick: () => act(async () => { await api('/api/revert-file', {paths: p.files.map(f => f.path)}); await refresh(); await openPerson(path, true); })}, 'Undo my changes') : null))),
     el('h3', {}, 'About'), about, el('h3', {}, 'Skills'), skills,
-    el('h3', {}, p.inventory ? 'Carries (' + p.inventory + ')' : 'Carries'),
-    p.gear.length ? el('div', {}, el('div', {class: 'dim'}, 'Type an item ID to swap it. Swap like for like: a rifle for a rifle, its magazine for a magazine that fits.'), table) : el('div', {class: 'dim'}, 'No inventory file.'),
+    carries,
     el('h3', {}, 'Files'), el('table', {}, ...p.files.map(f => el('tr', {}, el('td', {}, f.path), el('td', {}, f.from.join(' → ')), el('td', {}, f.edited ? 'changed by you' : '')))));
+  arrived(from, {tab: 'people', id: path, name: p.name});
 }
 
 // ---------------------------------------------------------------- maps
@@ -171,6 +283,7 @@ async function gameDialog() {
       toast('Reading the game…', 20000);
       await api('/api/open', {path: path.value, mods: chosen});
       current = null;
+      trail = []; here = null;
       await refresh();
       toast('Ready.');
       setTimeout(() => show('items'), 0);

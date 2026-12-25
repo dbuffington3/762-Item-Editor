@@ -511,11 +511,35 @@ class Catalog:
                 return 'inventoryini/' + vfs.norm(tok.value)
         return None
 
-    def gear_tokens(self, inv):
-        """The item names in an inventory file, in order (nested contents included)."""
+    def gear_users(self, inv):
+        """Names of the characters who carry this inventory file; many soldiers share one."""
+        if getattr(self, '_gear_users', None) is None:
+            self._gear_users = {}
+            for path, who in self.people().items():
+                used = self.inventory_path(path)
+                if used:
+                    self._gear_users.setdefault(used, []).append((path, who['name']))
+        return self._gear_users.get(inv, [])
+
+    def gear_list(self, inv):
+        """(name token, stage, variant) for every item in an inventory file, in order (nested contents
+        included).  A file holds one loadout per game stage, each with one or more variants."""
         toks = self.p.doc(inv).tokens()
-        return [toks[i + 1] for i, t in enumerate(toks[:-1])
-                if not t.quoted and t.value == 'Name' and toks[i + 1].quoted]
+        out, stage, variant = [], '', 0
+        for i, t in enumerate(toks[:-1]):
+            after = toks[i + 1]
+            if t.quoted:
+                continue
+            if t.value == 'Stage':
+                stage, variant = after.value, 0
+            elif t.value == 'VARIANT' and after.quoted:
+                variant += 1
+            elif t.value == 'Name' and after.quoted:
+                out.append((after, stage, variant))
+        return out
+
+    def gear_tokens(self, inv):
+        return [tok for tok, _, _ in self.gear_list(inv)]
 
     def edit_person(self, path, changes, gear=None):
         path = vfs.norm(path)
@@ -531,7 +555,7 @@ class Catalog:
         if edits:
             doc.splice(edits)
             self.p.save(path, doc.data())
-            self._people = None
+            self._people = self._gear_users = None
         if gear and inv and self.p.exists(inv):
             d = self.p.doc(inv)
             toks = self.gear_tokens(inv)

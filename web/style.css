@@ -48,3 +48,9 @@ dialog::backdrop{background:#0009}
 .dirs div{padding:3px 10px;cursor:pointer}.dirs div:hover{background:var(--bg)}
 ol li,ul li{margin:3px 0}
 @media(max-width:800px){#layout{flex-direction:column}aside{width:auto;max-height:40vh}}
+
+.back { position: sticky; top: 0; z-index: 2; padding: 6px 0; }
+details { margin: 8px 0; }
+summary { cursor: pointer; padding: 4px 0; font-weight: 600; }
+.stages button.on { border-color: var(--accent); color: var(--accent); }
+.nowrap { white-space: nowrap; }

@@ -89,13 +89,14 @@ def norm(name):
     return name.replace('/', '\\').lstrip('\\').lower()
 
 
-def write(path, files, compress=True, encoding='cp1251'):
-    """files: iterable of (name, bytes). Never point this at a game archive in place."""
+def write(path, files, encoding='cp1251'):
+    """files: iterable of (name, bytes). Never point this at a game archive in place.
+
+    Every entry is compressed, even when that makes it longer: the game inflates
+    all of them and has no path for raw bytes."""
     items = []
     for name, data in files:
-        stored = zlib.compress(data, 9) if compress else data
-        if len(stored) >= len(data):
-            stored = data
+        stored = zlib.compress(data, 9)
         items.append((name.encode(encoding), stored, len(data)))
     dir_len = sum(16 + len(n) for n, _, _ in items)
     off, plain = 16 + dir_len, bytearray()
